@@ -190,3 +190,13 @@ curl --location --request POST 'http://127.0.0.1:8000/restart_v2' \
 **response:**
 
 请求中断,没有返回，因为服务重启了
+
+## 本仓库扩展（定制版本）
+
+以下目录是在上游基础上增加的硬件适配与守护版本，默认构建/运行方式仍与原版兼容：
+
+- `openvino-legacy-gpu/`：面向 Intel J4125 / Gemini Lake（UHD 600，fnOS）等需要旧版 OpenCL 运行时的机器；强制 CLIP 走 GPU，InsightFace 通过 `ov_session.py` 以静态 shape 在 OpenVINO GPU 上运行，并用 `watchdog.py` 作为容器入口（OCR 仍走 OpenVINO CPU）。
+- `rk3566/`：面向 Rockchip RK3566 / RK3568（ARM64 + RKNPU）的 NPU 版本；人脸检测/识别、CLIP 图文编码、OCR 的 det/rec/cls 均转为 RKNN 模型运行，任何阶段失败自动回退 onnxruntime CPU，同样内置 watchdog。
+- `watchdog/`：通用守护进程，可加入任意 mt-photos-ai 镜像（CPU≥80% 或内存≥85% 持续 10 分钟自动杀进程触发容器重启）。
+
+> 两个定制目录中的模型权重与 RKNN 运行时库（`models/`、`libs/`、`rootfs/`）体积较大或属第三方二进制，未提交到仓库，请按各自 `README.md` 准备后再构建镜像。
